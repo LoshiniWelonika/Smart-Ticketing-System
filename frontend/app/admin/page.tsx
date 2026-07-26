@@ -106,12 +106,11 @@ export default function AdminPage() {
           }
         `}</style>
         <div
-          className={`w-full max-w-md rounded-2xl bg-white p-8 shadow-card border border-line transition-all duration-300 ${
-            isShaking ? "animate-shake" : ""
-          }`}
+          className={`w-full max-w-md rounded-2xl bg-white p-8 shadow-card border border-line transition-all duration-300 ${isShaking ? "animate-shake" : ""
+            }`}
         >
           <div className="text-center mb-8">
-            <span className="font-mono text-xs uppercase tracking-widest text-accent font-semibold">
+            <span className="font-mono text-ink uppercase tracking-widest text-accent font-semibold">
               Secure Access
             </span>
             <h1 className="mt-2 font-display text-3xl font-bold text-ink tracking-tight">Admin Portal</h1>
@@ -158,7 +157,7 @@ export default function AdminPage() {
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-accent py-3 text-sm font-semibold text-white transition-all hover:bg-accent/90 active:scale-[0.98] shadow-sm flex items-center justify-center gap-2"
+              className="w-full rounded-lg bg-ink py-3 text-sm font-semibold text-white transition-all hover:bg-accent/90 active:scale-[0.98] shadow-sm flex items-center justify-center gap-2"
             >
               Sign In
             </button>
