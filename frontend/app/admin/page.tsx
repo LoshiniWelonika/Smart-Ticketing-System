@@ -10,6 +10,12 @@ const CATEGORIES = ["All", "Sales", "Support", "General"];
 const STATUSES = ["All", "Open", "In Progress", "Resolved", "Closed"];
 
 export default function AdminPage() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [usernameInput, setUsernameInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [isShaking, setIsShaking] = useState(false);
+
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -19,7 +25,15 @@ export default function AdminPage() {
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const auth = sessionStorage.getItem("admin_authenticated");
+      setIsAuthenticated(auth === "true");
+    }
+  }, []);
+
   const load = useCallback(async () => {
+    if (!isAuthenticated) return;
     setLoading(true);
     setError(null);
     try {
@@ -38,14 +52,126 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [category, status, search]);
+  }, [category, status, search, isAuthenticated]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (isAuthenticated) {
+      load();
+    }
+  }, [load, isAuthenticated]);
 
   function handleTicketChange(updated: Ticket) {
     setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+  }
+
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (usernameInput === "admin" && passwordInput === "admin123") {
+      sessionStorage.setItem("admin_authenticated", "true");
+      setIsAuthenticated(true);
+      setAuthError("");
+    } else {
+      setAuthError("Invalid username or password");
+      setIsShaking(true);
+      setTimeout(() => setIsShaking(false), 500);
+    }
+  }
+
+  function handleLogout() {
+    sessionStorage.removeItem("admin_authenticated");
+    setIsAuthenticated(false);
+    setUsernameInput("");
+    setPasswordInput("");
+  }
+
+  if (isAuthenticated === null) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper px-4">
+        <style>{`
+          @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+          }
+          .animate-shake {
+            animation: shake 0.5s ease-in-out;
+          }
+        `}</style>
+        <div
+          className={`w-full max-w-md rounded-2xl bg-white p-8 shadow-card border border-line transition-all duration-300 ${
+            isShaking ? "animate-shake" : ""
+          }`}
+        >
+          <div className="text-center mb-8">
+            <span className="font-mono text-xs uppercase tracking-widest text-accent font-semibold">
+              Secure Access
+            </span>
+            <h1 className="mt-2 font-display text-3xl font-bold text-ink tracking-tight">Admin Portal</h1>
+            <p className="mt-2 text-sm text-ink/60">Log in to manage tickets and AI logs.</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-5">
+            {authError && (
+              <div className="rounded-lg bg-urgent/10 border border-urgent/20 p-3.5 text-sm text-urgent font-medium flex items-center gap-2">
+                <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                {authError}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-2">
+                Username
+              </label>
+              <input
+                type="text"
+                className="input"
+                placeholder="Enter admin username"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-ink/60 mb-2">
+                Password
+              </label>
+              <input
+                type="password"
+                className="input"
+                placeholder="Enter password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-accent py-3 text-sm font-semibold text-white transition-all hover:bg-accent/90 active:scale-[0.98] shadow-sm flex items-center justify-center gap-2"
+            >
+              Sign In
+            </button>
+          </form>
+
+          <div className="mt-8 text-center">
+            <Link href="/" className="text-xs font-medium text-ink/40 hover:text-accent transition-colors">
+              ← Back to inquiry form
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -58,9 +184,17 @@ export default function AdminPage() {
             </span>
             <h1 className="mt-1 font-display text-2xl font-medium text-ink">Inquiry dashboard</h1>
           </div>
-          <Link href="/" className="text-xs text-ink/40 hover:text-ink/70">
-            ← Back to inquiry form
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/" className="text-xs text-ink/40 hover:text-ink/70 transition-colors">
+              ← Back to inquiry form
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink/70 hover:border-urgent/30 hover:bg-urgent/5 hover:text-urgent transition-all active:scale-[0.98]"
+            >
+              Log out
+            </button>
+          </div>
         </div>
 
         {stats && <StatsBar stats={stats} />}
@@ -111,9 +245,8 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-        active ? "border-ink bg-ink text-white" : "border-line text-ink/60 hover:border-ink/40"
-      }`}
+      className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${active ? "border-ink bg-ink text-white" : "border-line text-ink/60 hover:border-ink/40"
+        }`}
     >
       {label}
     </button>
